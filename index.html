@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atletické závody – trojboj v TypeScriptu</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @layer base {
+      * { @apply box-border; }
+      body { @apply m-0 bg-stone-100 font-sans text-stone-900; }
+      h1 { @apply m-0 text-3xl font-bold tracking-tight sm:text-4xl; }
+      h2 { @apply m-0 text-lg font-semibold tracking-tight; }
+      button, input, select { font: inherit; }
+      [hidden] { display: none !important; }
+    }
+
+    @layer components {
+      .page { @apply mx-auto max-w-[980px] px-5 pt-9 pb-16; }
+      .topbar { @apply mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-stone-300 pb-5; }
+      .eyebrow { @apply mb-1 text-xs font-bold uppercase tracking-widest text-orange-700; }
+      .subtitle { @apply mt-1 mb-0 text-sm text-stone-600; }
+
+      .limits { @apply flex flex-wrap gap-2 text-xs; }
+      .limits span { @apply rounded-md border border-stone-300 bg-white px-2.5 py-1 text-stone-700; }
+      .limits strong { @apply font-semibold text-stone-900; }
+
+      .panel { @apply mb-6 rounded-xl border border-stone-200 bg-white p-6 shadow-sm; }
+      .panel-header { @apply mb-4 flex flex-wrap items-center justify-between gap-3; }
+
+      .form-grid { @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4; }
+      .field { @apply grid gap-1.5; }
+      label { @apply text-xs font-semibold uppercase tracking-wide text-stone-600; }
+      input, select { @apply w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-900 transition-colors focus:bg-white; }
+      input::placeholder { @apply text-stone-400; }
+      input:focus-visible, select:focus-visible, button:focus-visible { @apply outline-2 outline-offset-2 outline-orange-500; }
+
+      .form-footer { @apply mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between; }
+      .button { @apply cursor-pointer rounded-lg border-0 px-4 py-2.5 text-sm font-semibold transition-colors; }
+      .primary { @apply bg-orange-600 text-white hover:bg-orange-700; }
+      .secondary { @apply bg-stone-100 text-stone-700 hover:bg-stone-200; }
+
+      .status { @apply m-0 rounded-lg bg-orange-50 px-3.5 py-2 text-sm text-orange-950; }
+      .counter { @apply m-0 text-sm text-stone-500; }
+      .actions { @apply flex flex-wrap items-center gap-2.5; }
+      .sort-control { @apply flex items-center gap-2; }
+      .sort-control label { @apply whitespace-nowrap text-xs font-medium normal-case tracking-normal text-stone-500; }
+      .sort-control select { @apply w-auto py-1.5; }
+
+      .empty-state { @apply rounded-lg bg-stone-50 px-4 py-12 text-center text-sm text-stone-500; }
+      .table-scroll { @apply overflow-x-auto; }
+      table { @apply w-full border-collapse text-sm; }
+      th { @apply border-b-2 border-stone-200 bg-stone-50 text-left text-xs font-semibold uppercase tracking-wider text-stone-500; }
+      th, td { @apply whitespace-nowrap px-3 py-3; }
+      td { @apply border-b border-stone-100; }
+      td:nth-child(1) { @apply w-12 font-mono text-xs text-stone-400; }
+      td:nth-child(2) { @apply font-semibold text-stone-900; }
+      td:nth-child(6) { @apply font-bold tabular-nums text-orange-700; }
+      tbody tr:hover { @apply bg-orange-50/50; }
+
+      .footnote { @apply mt-4 mb-0 text-xs text-stone-500; }
+    }
+  </style>
+  <script src="./dist/app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">TypeScript • školní trojboj</p>
+        <h1>Atletické závody</h1>
+        <p class="subtitle">Zapište výkony ze tří disciplín a sledujte průběžné pořadí.</p>
+      </div>
+      <div class="limits" aria-label="Bodové hranice">
+        <span><strong>Základ:</strong> < 160 b.</span>
+        <span><strong>Bronz:</strong> 160–219 b.</span>
+        <span><strong>Stříbro:</strong> 220–269 b.</span>
+        <span><strong>Zlato:</strong> 270+ b.</span>
+      </div>
+    </header>
+
+    <section class="panel" aria-labelledby="form-heading">
+      <div class="panel-header">
+        <h2 id="form-heading">Nový závodník</h2>
+      </div>
+
+      <form id="zavod-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="jmeno">Jméno závodníka</label>
+            <input id="jmeno" name="jmeno" type="text" maxlength="80" placeholder="Např. Petr Dvořák" required autofocus>
+          </div>
+
+          <div class="field">
+            <label for="beh">Běh na 60 m (s)</label>
+            <input type="number" name="beh" id="beh" min="5" max="25" step="any" placeholder="Např. 8.6" required>
+          </div>
+
+          <div class="field">
+            <label for="skok">Skok daleký (cm)</label>
+            <input type="number" name="skok" id="skok" min="50" max="900" step="any" placeholder="Např. 440" required>
+          </div>
+
+          <div class="field">
+            <label for="hod">Hod míčkem (m)</label>
+            <input type="number" name="hod" id="hod" min="1" max="120" step="any" placeholder="Např. 38" required>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <p id="stav" class="status" role="status" aria-live="polite">Zadejte výkony prvního závodníka.</p>
+          <button type="submit" class="button primary">Spočítat body a uložit</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="results-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="results-heading">Výsledková listina</h2>
+          <p id="pocet" class="counter">0 záznamů</p>
+        </div>
+
+        <div class="actions">
+          <div class="sort-control">
+            <label for="razeni">Řadit podle:</label>
+            <select id="razeni">
+              <option value="body-sestupne">Body ↓</option>
+              <option value="body-vzestupne">Body ↑</option>
+              <option value="jmeno">Jméno A–Z</option>
+            </select>
+          </div>
+          <button id="vymazat" type="button" class="button secondary">Vymazat vše</button>
+        </div>
+      </div>
+
+      <p id="prazdne" class="empty-state">Zatím nejsou uloženy žádné výsledky.</p>
+
+      <div class="table-scroll">
+        <table id="tabulka">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Jméno</th>
+              <th>Běh 60 m</th>
+              <th>Skok daleký</th>
+              <th>Hod míčkem</th>
+              <th>Body</th>
+              <th>Hodnocení</th>
+            </tr>
+          </thead>
+          <tbody id="radky">
+          </tbody>
+        </table>
+      </div>
+
+      <p class="footnote">Výpočet bodů: běh (15 − čas) × 15 + skok × 0,2 + hod × 1,5. Údaje se po obnovení stránky smažou.</p>
+    </section>
+  </main>
+</body>
+</html>
